@@ -1,0 +1,84 @@
+{
+ "counts": {
+  "blocker": 0,
+  "major": 0,
+  "minor": 4
+ },
+ "escalated": [],
+ "files": [
+  "README.md",
+  "package.json",
+  "scripts/smoke.js",
+  "test/smoke.test.js"
+ ],
+ "final": true,
+ "findings": [
+  {
+   "file": "scripts/smoke.js",
+   "fp": "d820aaeccf74",
+   "in_delta": true,
+   "line": 39,
+   "message": "The `--version` run drops the failure reason that the lookup branch reports. When it times out or cannot spawn, `r.error`/`r.signal` are ignored, and `detail` falls back to whatever partial stdout was printed. The tool is still correctly marked broken, so this fails closed, but the line can read `broken node v20.11.0` or just `broken node` with no cause. Fix: when `r.error || r.status !== 0`, build `detail` the same way as line 37 (`version failed: ${r.error?.code ?? r.signal ?? `exit ${r.status}`}`) and append any output line.",
+   "original_severity": "minor",
+   "pass": "review",
+   "pre_existing": false,
+   "rule": "B3",
+   "scenario": "",
+   "severity": "minor"
+  },
+  {
+   "file": "scripts/smoke.js",
+   "fp": "ae802c1aaf97",
+   "in_delta": true,
+   "line": 33,
+   "message": "The lookup `spawnSync` has no `timeout`, but the version probe does (10 s). A `where`/`which` that stalls on an unreachable PATH entry, such as an offline UNC share, hangs the smoke check with no output. It never surfaces as 'lookup failed'. Fix: add `timeout: 10_000`. The existing `lookup.error` branch then reports `ETIMEDOUT`.",
+   "original_severity": "minor",
+   "pass": "review",
+   "pre_existing": false,
+   "rule": "B3",
+   "scenario": "",
+   "severity": "minor"
+  },
+  {
+   "file": "test/smoke.test.js",
+   "fp": "3c360d452d57",
+   "in_delta": true,
+   "line": 82,
+   "message": "The lookup-failure table covers a spawn error and non-1 exit codes, but not the signal path (`status === null`, `lookup.signal` set), which line 37 handles explicitly. Fix: add a row whose lookup command kills itself, e.g. `[process.execPath, '-e', 'process.kill(process.pid)', '--']`, and assert `detail` matches `/^lookup failed: SIG/` (on Windows it may surface as an exit code instead; make the assertion accept either).",
+   "original_severity": "minor",
+   "pass": "review",
+   "pre_existing": false,
+   "rule": "B2",
+   "scenario": "",
+   "severity": "minor"
+  },
+  {
+   "file": "test/smoke.test.js",
+   "fp": "7ba54cf2d25b",
+   "in_delta": true,
+   "line": 70,
+   "message": "Cleanup runs `rmSync(dir, { recursive: true, force: true })` over a directory that contains a junction to the real `scripts/` folder. Whether a recursive delete descends into a junction has differed across Node versions and rm implementations. If it does, the test deletes `scripts/smoke.js` from the working tree. Fix: `unlinkSync(join(dir, 'link'))` (or `rmSync` on the link without `recursive`) before removing `dir`.",
+   "original_severity": "minor",
+   "pass": "review",
+   "pre_existing": false,
+   "rule": "B6",
+   "scenario": "",
+   "severity": "minor"
+  }
+ ],
+ "head": "341627edc1342578b05f02b62cf404bb22775f96",
+ "impact": [],
+ "model": "opus",
+ "passes": [
+  "review"
+ ],
+ "prompt_chars": 14802,
+ "round": 6,
+ "since": null,
+ "status": "clean",
+ "system_chars": 5722,
+ "tier": "review",
+ "tools": "",
+ "ts_end": 1796040172,
+ "ts_start": 1796040102
+}

@@ -1,0 +1,7 @@
+exit=0
+duration_s=1
+log=.specclaw/changes/001-smoke-check/logs/test-npm-test-3609.log
+head=6babccea7f8d8f216a1fbd69756cde84fca300c9
+dirty=true
+cmd=npm test
+interrupted=false

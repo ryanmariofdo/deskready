@@ -1,0 +1,83 @@
+{
+ "counts": {
+  "blocker": 0,
+  "major": 2,
+  "minor": 2
+ },
+ "escalated": [],
+ "files": [
+  "README.md",
+  "package.json",
+  "scripts/smoke.js",
+  "test/smoke.test.js"
+ ],
+ "final": false,
+ "findings": [
+  {
+   "file": "scripts/smoke.js",
+   "fp": "51f2616dfcca",
+   "in_delta": true,
+   "line": 29,
+   "message": "`lookup.status !== 0` treats \"could not run `where`/`which`\" (spawn error, so `status` is null, or no such binary) the same as \"tool not on PATH\". A failed lookup must surface as unknown or broken, not `found: false`. Check `lookup.error` / `lookup.status === null` first and return something like `{ found: true, ok: false, detail: 'lookup failed: <err.code>' }` or a distinct 'unknown' status. The `shortcut:` comment documents the dependency but does not make the output truthful.",
+   "original_severity": "major",
+   "pass": "review",
+   "pre_existing": false,
+   "rule": "B3",
+   "scenario": "Minimal container or locked-down image with no `which` on PATH, `gh` installed -> spawnSync returns an ENOENT error with status null -> `gh` prints 'not found (optional)' and exits 0. The same thing happens to `git` and `node` with the wrong reason ('not found' instead of 'could not check').",
+   "severity": "major"
+  },
+  {
+   "file": "scripts/smoke.js",
+   "fp": "cac121aafce8",
+   "in_delta": true,
+   "line": 42,
+   "message": "The entry-point guard compares `import.meta.url` (real path) with `pathToFileURL(process.argv[1]).href` (path as typed). When they differ, `main()` is silently skipped: no output and exit 0, so the smoke check passes without checking anything. This should fail closed. Use `fs.realpathSync` on `argv[1]` before comparing, or drop the guard and move `main` into a separate bin file so the script always runs when invoked directly.",
+   "original_severity": "major",
+   "pass": "review",
+   "pre_existing": false,
+   "rule": "B6",
+   "scenario": "`node scripts/smoke` (no extension), or invoking through a symlinked or linked path -> `argv[1]` differs from `import.meta.url` -> nothing printed, exit code 0, so a machine missing git/node looks ready.",
+   "severity": "major"
+  },
+  {
+   "file": "scripts/smoke.js",
+   "fp": "8a14a1fb12c0",
+   "in_delta": true,
+   "line": 31,
+   "message": "`spawnSync` with `shell: true` and an interpolated `${name}` is the pattern ND3 forbids. It is not exploitable today because `name` comes from the fixed `TOOLS` list and the `where`/`which` lookup rejects odd names first, but `probe` is exported and takes any string. Prefer `spawnSync(name, ['--version'])`, resolving the `.cmd` path from the `where` output on Windows, or at least validate `name` against `/^[\\w.-]+$/`.",
+   "original_severity": "minor",
+   "pass": "review",
+   "pre_existing": false,
+   "rule": "ND3",
+   "scenario": "A future caller passes a configured tool name containing shell metacharacters; the lookup guard is the only thing standing between it and the shell.",
+   "severity": "minor"
+  },
+  {
+   "file": "test/smoke.test.js",
+   "fp": "c55ac1e3348f",
+   "in_delta": true,
+   "line": 1,
+   "message": "All tests use a fake probe. The real `probe` (lookup failure, non-zero exit, timeout, stderr fallback for the version line) and the `main` exit-code and stderr path are never exercised, and these are the places the findings above live. Add at least one test that spawns `node scripts/smoke.js` and asserts the exit code and output.",
+   "original_severity": "minor",
+   "pass": "review",
+   "pre_existing": false,
+   "rule": "B2",
+   "severity": "minor"
+  }
+ ],
+ "head": "6babccea7f8d8f216a1fbd69756cde84fca300c9",
+ "impact": [],
+ "model": "sonnet",
+ "passes": [
+  "review"
+ ],
+ "prompt_chars": 9300,
+ "round": 1,
+ "since": null,
+ "status": "open",
+ "system_chars": 3919,
+ "tier": "review",
+ "tools": "",
+ "ts_end": 1796039780,
+ "ts_start": 1796039742
+}

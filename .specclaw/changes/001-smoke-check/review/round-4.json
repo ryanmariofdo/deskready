@@ -1,0 +1,97 @@
+{
+ "counts": {
+  "blocker": 0,
+  "major": 1,
+  "minor": 4
+ },
+ "escalated": [],
+ "files": [
+  "README.md",
+  "package.json",
+  "scripts/smoke.js",
+  "test/smoke.test.js"
+ ],
+ "final": true,
+ "findings": [
+  {
+   "file": "scripts/smoke.js",
+   "fp": "ff929cf87d7a",
+   "in_delta": true,
+   "line": 34,
+   "message": "The lookup-failure fix covers only spawn errors and signals (line 33). Any other non-zero exit from `where`/`which` is still read as 'tool absent'. `where` exits 1 for 'not found' and 2 for an error; `which` (debianutils) exits 1 for not found and 2 for invalid usage. Map only exit status 1 to `{found:false}`. Report every other non-zero status as `lookup failed: exit <n>` (found:true, ok:false). Add a test that drives a lookup command exiting 2.",
+   "original_severity": "major",
+   "pass": "review",
+   "pre_existing": false,
+   "rule": "B3",
+   "scenario": "The lookup command runs but errors with status 2 (for example `where` hitting an access or argument error) for `git` \u00e2\u2020\u2019 probe returns `{found:false}` \u00e2\u2020\u2019 the output says 'not found git' and the script tells the user to 'Install them', when the tool was never actually checked.",
+   "severity": "major"
+  },
+  {
+   "file": "scripts/smoke.js",
+   "fp": "e401389a88b6",
+   "in_delta": true,
+   "line": 30,
+   "message": "The name pattern `^[\\w.-]+$` accepts names that start with `-` (`-h`, `--help`). These are passed to `where`/`which` and the shell as options rather than tool names. Require a leading word character: `^\\w[\\w.-]*$`.",
+   "original_severity": "minor",
+   "pass": "review",
+   "pre_existing": false,
+   "rule": "B6",
+   "scenario": "",
+   "severity": "minor"
+  },
+  {
+   "file": "scripts/smoke.js",
+   "fp": "ad607fca5ee6",
+   "in_delta": true,
+   "line": 47,
+   "message": "The comment claims the guard also handles a 'differently-cased invocation', but only the junction/symlink variant is tested. Either add a cased-path case (Windows) to the guard test or drop the claim from the comment.",
+   "original_severity": "minor",
+   "pass": "review",
+   "pre_existing": false,
+   "rule": "B2",
+   "scenario": "",
+   "severity": "minor"
+  },
+  {
+   "file": "test/smoke.test.js",
+   "fp": "3c2c2de768c6",
+   "in_delta": true,
+   "line": 54,
+   "message": "The relative spellings `scripts/smoke.js` and `./scripts/../scripts/smoke.js` are resolved against the test process's cwd. If `node --test test/` is run from any directory other than the repo root, these fail with a misleading 'main did not run'-style line-count error. Pass `cwd` (the repo root derived from `import.meta.url`) to `spawnSync` in `run`.",
+   "original_severity": "minor",
+   "pass": "review",
+   "pre_existing": false,
+   "rule": "B6",
+   "scenario": "",
+   "severity": "minor"
+  },
+  {
+   "file": "package.json",
+   "fp": "6feaae4a4e49",
+   "in_delta": true,
+   "line": 1,
+   "message": "There is no `engines.node` field. The code relies on `realpathSync.native`, `node:test` subtests, `t.after`, and a bare `node --test` discovering `test/`. On an older Node these fail with an unrelated error instead of a clear version message. Add `\"engines\": { \"node\": \">=20\" }`, or whatever minimum is actually supported.",
+   "original_severity": "minor",
+   "pass": "review",
+   "pre_existing": false,
+   "rule": "B6",
+   "scenario": "",
+   "severity": "minor"
+  }
+ ],
+ "head": "46712a7ebdc65dd60a4a481f7c3251ec8e1e41db",
+ "impact": [],
+ "model": "opus",
+ "passes": [
+  "review"
+ ],
+ "prompt_chars": 13627,
+ "round": 4,
+ "since": null,
+ "status": "open",
+ "system_chars": 5373,
+ "tier": "review",
+ "tools": "",
+ "ts_end": 1796040022,
+ "ts_start": 1796039949
+}

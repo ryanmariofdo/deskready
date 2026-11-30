@@ -10,7 +10,7 @@ A factory that produces laptop-readiness checks for new BISTEC interns.
 | First change directory | TODO: `.specclaw/changes/<NNN>-<slug>/` |
 | First change PR | TODO |
 | Bootstrap command | TODO |
-| Smoke check command | TODO |
+| Smoke check command | `npm run smoke` |
 | Verify report | TODO |
 | Fresh-clone transcript | TODO |
 | SpecClaw refusal log | TODO |
