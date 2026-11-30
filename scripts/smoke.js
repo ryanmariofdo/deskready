@@ -1,5 +1,6 @@
 import { spawnSync } from 'node:child_process';
-import { pathToFileURL } from 'node:url';
+import { realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 export const TOOLS = [
   { name: 'git', required: true },
@@ -26,9 +27,12 @@ export function check(tools, probe) {
 
 // shortcut: needs `where` (Windows) or `which` (macOS/Linux) on PATH; swap for a manual PATH scan if a locked-down machine lacks it.
 export function probe(name) {
+  if (!/^[\w.-]+$/.test(name)) throw new Error(`invalid tool name: ${name}`); // name goes into a shell command below
   const lookup = spawnSync(process.platform === 'win32' ? 'where' : 'which', [name], { stdio: 'ignore' });
+  // The lookup itself failing (no where/which, killed) is not "tool absent": report broken so the check fails closed.
+  if (lookup.error || lookup.status === null) return { found: true, ok: false, detail: `lookup failed: ${lookup.error?.code ?? lookup.signal}` };
   if (lookup.status !== 0) return { found: false };
-  // shell: true so Windows .cmd shims (gh, claude) resolve; names come from the fixed TOOLS list.
+  // shell: true so Windows .cmd shims (gh, claude) resolve.
   const r = spawnSync(`${name} --version`, { shell: true, encoding: 'utf8', timeout: 10_000 });
   return { found: true, ok: r.status === 0, detail: firstLine(r.stdout) || firstLine(r.stderr) };
 }
@@ -40,4 +44,5 @@ function main() {
   process.exit(code);
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();
+// Compare real paths so a symlinked or differently-cased invocation still runs main (a silent skip would exit 0 unchecked).
+if (process.argv[1] && realpathSync.native(process.argv[1]) === realpathSync.native(fileURLToPath(import.meta.url))) main();
