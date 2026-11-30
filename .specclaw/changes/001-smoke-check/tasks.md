@@ -12,7 +12,7 @@ Two tasks: the script with its manifest, then the test and README row. Not UI wo
 
 ### Wave 1 — The script
 
-- [ ] `T1` — Add `package.json` and `scripts/smoke.js` (AC-1, AC-2, AC-3, AC-4, AC-5)
+- [x] `T1` — Add `package.json` and `scripts/smoke.js` (AC-1, AC-2, AC-3, AC-4, AC-5)
   - Files: package.json, scripts/smoke.js
   - Estimate: small
   - Kind: impl
@@ -20,7 +20,7 @@ Two tasks: the script with its manifest, then the test and README row. Not UI wo
 
 ### Wave 2 — Test and docs
 
-- [ ] `T2` — Add the test and fill the README row (AC-6)
+- [x] `T2` — Add the test and fill the README row (AC-6)
   - Files: test/smoke.test.js, README.md
   - Estimate: small
   - Kind: test

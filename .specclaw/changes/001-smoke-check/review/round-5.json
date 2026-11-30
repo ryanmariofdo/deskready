@@ -1,0 +1,30 @@
+{
+ "counts": {
+  "blocker": 0,
+  "major": 0,
+  "minor": 0
+ },
+ "escalated": [],
+ "files": [
+  "package.json",
+  "scripts/smoke.js",
+  "test/smoke.test.js"
+ ],
+ "final": false,
+ "findings": [],
+ "head": "341627edc1342578b05f02b62cf404bb22775f96",
+ "impact": [],
+ "model": "sonnet",
+ "passes": [
+  "review"
+ ],
+ "prompt_chars": 12154,
+ "round": 5,
+ "since": "46712a7ebd",
+ "status": "clean",
+ "system_chars": 5722,
+ "tier": "review",
+ "tools": "",
+ "ts_end": 1796040098,
+ "ts_start": 1796040070
+}

@@ -1,12 +1,12 @@
 # 🦞 SpecClaw Dashboard
 
 **Project:** DeskReady
-**Last Updated:** 2026-11-30 11:45 UTC
+**Last Updated:** 2026-11-30 12:03 UTC
 
 ## Active Changes
 
 
-- 📝 **001-smoke-check** ▣ — tasks done | 0/2 tasks (0%) | 0 failed | 6m
+- 🔍 **001-smoke-check** ▣ — verify PASS | 2/2 tasks (100%) | 0 failed | 16m
 
 ## Pending Proposals
 
