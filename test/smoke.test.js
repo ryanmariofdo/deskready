@@ -1,4 +1,4 @@
-﻿import test from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, symlinkSync } from 'node:fs';
@@ -50,12 +50,16 @@ test('broken required tool fails, broken optional tool does not (AC-5)', () => {
 const smokeJs = fileURLToPath(new URL('../scripts/smoke.js', import.meta.url));
 const run = (script) => spawnSync(process.execPath, [script], { encoding: 'utf8' });
 
-test('real run prints a line per tool and the exit code follows the git line', () => {
-  const r = run(smokeJs);
-  const lines = r.stdout.trim().split('\n');
-  assert.equal(lines.length, 4, r.stdout + r.stderr);
-  assert.match(lines.find((l) => /\bnode\b/.test(l)), /^ok\s/);
-  assert.equal(r.status, /^ok\s/.test(lines.find((l) => /\bgit\b/.test(l))) ? 0 : 1);
+test('real run prints a line per tool and the exit code follows the git line', async (t) => {
+  for (const spelling of [smokeJs, 'scripts/smoke.js', './scripts/../scripts/smoke.js']) {
+    await t.test(spelling, () => {
+      const r = run(spelling);
+      const lines = r.stdout.trim().split('\n');
+      assert.equal(lines.length, 4, r.stdout + r.stderr);
+      assert.match(lines.find((l) => /\bnode\b/.test(l)), /^ok\s/);
+      assert.equal(r.status, /^ok\s/.test(lines.find((l) => /\bgit\b/.test(l))) ? 0 : 1);
+    });
+  }
 });
 
 // The old guard compared the real module URL with argv[1] as typed, so a path through a link skipped main
@@ -73,8 +77,10 @@ test('entry guard still runs main when launched through a symlink or junction (B
 });
 
 test('lookup that cannot run is broken, not "not found" (B3)', () => {
-  assert.match(probe('node', 'no-such-lookup-binary-xyz').detail, /^lookup failed: ENOENT/);
-  assert.deepEqual({ ...probe('node', 'no-such-lookup-binary-xyz'), detail: undefined }, { found: true, ok: false, detail: undefined });
+  const r = probe('node', 'no-such-lookup-binary-xyz');
+  assert.equal(r.found, true);
+  assert.equal(r.ok, false);
+  assert.match(r.detail, /^lookup failed: ENOENT/);
 });
 
 test('probe: unknown tool is not found; unsafe names are rejected (ND3)', () => {
