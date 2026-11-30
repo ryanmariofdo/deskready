@@ -26,12 +26,15 @@ export function check(tools, probe) {
 }
 
 // shortcut: needs `where` (Windows) or `which` (macOS/Linux) on PATH; swap for a manual PATH scan if a locked-down machine lacks it.
+// `lookupCmd` is a command or [command, ...leading args]; injectable so tests can drive lookup failures.
 export function probe(name, lookupCmd = process.platform === 'win32' ? 'where' : 'which') {
-  if (!/^[\w.-]+$/.test(name)) throw new Error(`invalid tool name: ${name}`); // name goes into a shell command below
-  const lookup = spawnSync(lookupCmd, [name], { stdio: 'ignore' });
-  // The lookup itself failing (no where/which, killed) is not "tool absent": report broken so the check fails closed.
-  if (lookup.error || lookup.status === null) return { found: true, ok: false, detail: `lookup failed: ${lookup.error?.code ?? lookup.signal}` };
-  if (lookup.status !== 0) return { found: false };
+  if (!/^\w[\w.-]*$/.test(name)) throw new Error(`invalid tool name: ${name}`); // name goes into a shell command below; no leading "-"
+  const [cmd, ...lead] = [lookupCmd].flat();
+  const lookup = spawnSync(cmd, [...lead, name], { stdio: 'ignore' });
+  // Only exit 1 means "not on PATH" (where and which agree). Any other failure of the lookup itself is not
+  // "tool absent": report broken so the check fails closed.
+  if (lookup.status === 1) return { found: false };
+  if (lookup.error || lookup.status !== 0) return { found: true, ok: false, detail: `lookup failed: ${lookup.error?.code ?? lookup.signal ?? `exit ${lookup.status}`}` };
   // shell: true so Windows .cmd shims (gh, claude) resolve.
   const r = spawnSync(`${name} --version`, { shell: true, encoding: 'utf8', timeout: 10_000 });
   return { found: true, ok: r.status === 0, detail: firstLine(r.stdout) || firstLine(r.stderr) };
@@ -44,5 +47,5 @@ function main() {
   process.exit(code);
 }
 
-// Compare real paths so a symlinked or differently-cased invocation still runs main (a silent skip would exit 0 unchecked).
+// Compare real paths so a symlinked invocation still runs main (a silent skip would exit 0 unchecked).
 if (process.argv[1] && realpathSync.native(process.argv[1]) === realpathSync.native(fileURLToPath(import.meta.url))) main();

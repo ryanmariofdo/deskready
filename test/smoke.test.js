@@ -48,7 +48,8 @@ test('broken required tool fails, broken optional tool does not (AC-5)', () => {
 
 // Real script and real probe from here on.
 const smokeJs = fileURLToPath(new URL('../scripts/smoke.js', import.meta.url));
-const run = (script) => spawnSync(process.execPath, [script], { encoding: 'utf8' });
+const root = fileURLToPath(new URL('..', import.meta.url));
+const run = (script) => spawnSync(process.execPath, [script], { encoding: 'utf8', cwd: root });
 
 test('real run prints a line per tool and the exit code follows the git line', async (t) => {
   for (const spelling of [smokeJs, 'scripts/smoke.js', './scripts/../scripts/smoke.js']) {
@@ -76,14 +77,25 @@ test('entry guard still runs main when launched through a symlink or junction (B
   assert.equal(r.stdout.trim().split('\n').length, 4, `main did not run: ${r.stdout}${r.stderr}`);
 });
 
-test('lookup that cannot run is broken, not "not found" (B3)', () => {
-  const r = probe('node', 'no-such-lookup-binary-xyz');
-  assert.equal(r.found, true);
-  assert.equal(r.ok, false);
-  assert.match(r.detail, /^lookup failed: ENOENT/);
-});
+// A lookup that fails for any reason other than "exit 1 = not on PATH" must not read as "tool absent".
+const exits = (n) => [process.execPath, '-e', `process.exit(${n})`, '--'];
+for (const [label, lookupCmd, detail, found] of [
+  ['cannot run', 'no-such-lookup-binary-xyz', /^lookup failed: ENOENT/, true],
+  ['exits 2', exits(2), /^lookup failed: exit 2$/, true],
+  ['exits 127', exits(127), /^lookup failed: exit 127$/, true],
+  ['exits 1 (not on PATH)', exits(1), undefined, false],
+]) {
+  test(`lookup ${label} (B3)`, () => {
+    const r = probe('node', lookupCmd);
+    assert.equal(r.found, found);
+    if (found) {
+      assert.equal(r.ok, false);
+      assert.match(r.detail, detail);
+    }
+  });
+}
 
 test('probe: unknown tool is not found; unsafe names are rejected (ND3)', () => {
   assert.deepEqual(probe('no-such-tool-xyz'), { found: false });
-  for (const bad of ['', 'a b', 'x;y', 'x&&y', '$(id)']) assert.throws(() => probe(bad), /invalid tool name/);
+  for (const bad of ['', 'a b', 'x;y', 'x&&y', '$(id)', '-h', '--help']) assert.throws(() => probe(bad), /invalid tool name/);
 });
