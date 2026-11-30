@@ -5,7 +5,9 @@
   "type": "module",
   "engines": { "node": ">=20" },
   "scripts": {
+    "bootstrap": "npm test && npm run smoke",
     "smoke": "node scripts/smoke.js",
-    "test": "node --test"
+    "test": "node --test",
+    "fresh-clone": "node scripts/fresh-clone.js"
   }
 }
