@@ -1,0 +1,50 @@
+
+> deskready@0.1.0 fresh-clone
+> node scripts/fresh-clone.js https://github.com/ryanmariofdo/deskready.git
+
+commit: 7970983
+git 2.56.0.windows.2
+node v24.22.0
+npm 11.19.1
+$ npm run bootstrap
+
+> deskready@0.1.0 bootstrap
+> npm test && npm run smoke
+
+
+> deskready@0.1.0 test
+> node --test
+
+✔ all tools present: exit 0, one line per tool with its version (AC-1) (1.0491ms)
+✔ optional tool missing: reported, still exit 0 (AC-1) (0.1813ms)
+✔ required tool missing: exit 1 and it is named (AC-2) (1.1146ms)
+✔ both required tools missing: both reported in one run (AC-3) (0.25ms)
+✔ broken required tool fails, broken optional tool does not (AC-5) (0.3002ms)
+▶ real run prints a line per tool and the exit code follows the git line
+  ✔ <tmp>\deskready\scripts\smoke.js (2076.7841ms)
+  ✔ scripts/smoke.js (2089.1622ms)
+  ✔ ./scripts/../scripts/smoke.js (1908.8251ms)
+✔ real run prints a line per tool and the exit code follows the git line (6076.048ms)
+✔ entry guard still runs main when launched through a symlink or junction (B6) (1889.1663ms)
+✔ lookup cannot run (B3) (7.8687ms)
+✔ lookup exits 2 (B3) (56.1739ms)
+✔ lookup exits 127 (B3) (57.0815ms)
+✔ lookup exits 1 (not on PATH) (B3) (59.8469ms)
+✔ probe: unknown tool is not found; unsafe names are rejected (ND3) (103.0019ms)
+ℹ tests 15
+ℹ suites 0
+ℹ pass 15
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 8368.9552
+
+> deskready@0.1.0 smoke
+> node scripts/smoke.js
+
+ok        git    git version 2.56.0.windows.2
+ok        node   v24.22.0
+ok        gh     gh version 2.103.3 (2026-10-26)
+ok        claude 2.1.316 (Claude Code)
+bootstrap + smoke exit: 0
