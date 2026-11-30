@@ -1,6 +1,9 @@
 ﻿import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { mkdtempSync, rmSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { check, probe, TOOLS } from '../scripts/smoke.js';
 
@@ -43,31 +46,38 @@ test('broken required tool fails, broken optional tool does not (AC-5)', () => {
   assert.match(r.lines[2], /^broken\s+gh\s+boom$/);
 });
 
-// Real script, real probe. Machine-independent: node is always present; exit code must follow the git line.
-const run = (args, env = process.env) =>
-  spawnSync(process.execPath, args, { encoding: 'utf8', env });
+// Real script and real probe from here on.
+const smokeJs = fileURLToPath(new URL('../scripts/smoke.js', import.meta.url));
+const run = (script) => spawnSync(process.execPath, [script], { encoding: 'utf8' });
 
-test('entry guard runs main however the script path is spelled (B6)', async (t) => {
-  const abs = fileURLToPath(new URL('../scripts/smoke.js', import.meta.url));
-  for (const spelling of ['scripts/smoke.js', './scripts/../scripts/smoke.js', abs]) {
-    await t.test(spelling, () => {
-      const r = run([spelling]);
-      const lines = r.stdout.trim().split('\n');
-      assert.equal(lines.length, 4, r.stdout + r.stderr);
-      assert.match(lines.find((l) => /\bnode\b/.test(l)), /^ok\s/);
-      assert.equal(r.status, /^ok\s/.test(lines.find((l) => /\bgit\b/.test(l))) ? 0 : 1);
-    });
-  }
+test('real run prints a line per tool and the exit code follows the git line', () => {
+  const r = run(smokeJs);
+  const lines = r.stdout.trim().split('\n');
+  assert.equal(lines.length, 4, r.stdout + r.stderr);
+  assert.match(lines.find((l) => /\bnode\b/.test(l)), /^ok\s/);
+  assert.equal(r.status, /^ok\s/.test(lines.find((l) => /\bgit\b/.test(l))) ? 0 : 1);
 });
 
-test('empty PATH: required tools cannot be confirmed, so exit 1 and git is named (B3)', () => {
-  const r = run(['scripts/smoke.js'], { ...process.env, PATH: '', Path: '' });
-  assert.equal(r.status, 1, r.stdout + r.stderr);
-  assert.match(r.stderr, /git/);
+// The old guard compared the real module URL with argv[1] as typed, so a path through a link skipped main
+// silently (no output, exit 0). Node reports the real path for the module but the linked path in argv[1].
+test('entry guard still runs main when launched through a symlink or junction (B6)', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'smoke-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  try {
+    symlinkSync(fileURLToPath(new URL('../scripts', import.meta.url)), join(dir, 'link'), 'junction');
+  } catch (e) {
+    return t.skip(`cannot create a link here: ${e.code}`);
+  }
+  const r = run(join(dir, 'link', 'smoke.js'));
+  assert.equal(r.stdout.trim().split('\n').length, 4, `main did not run: ${r.stdout}${r.stderr}`);
+});
+
+test('lookup that cannot run is broken, not "not found" (B3)', () => {
+  assert.match(probe('node', 'no-such-lookup-binary-xyz').detail, /^lookup failed: ENOENT/);
+  assert.deepEqual({ ...probe('node', 'no-such-lookup-binary-xyz'), detail: undefined }, { found: true, ok: false, detail: undefined });
 });
 
 test('probe: unknown tool is not found; unsafe names are rejected (ND3)', () => {
   assert.deepEqual(probe('no-such-tool-xyz'), { found: false });
   for (const bad of ['', 'a b', 'x;y', 'x&&y', '$(id)']) assert.throws(() => probe(bad), /invalid tool name/);
 });
-

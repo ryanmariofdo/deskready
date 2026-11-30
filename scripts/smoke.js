@@ -26,9 +26,9 @@ export function check(tools, probe) {
 }
 
 // shortcut: needs `where` (Windows) or `which` (macOS/Linux) on PATH; swap for a manual PATH scan if a locked-down machine lacks it.
-export function probe(name) {
+export function probe(name, lookupCmd = process.platform === 'win32' ? 'where' : 'which') {
   if (!/^[\w.-]+$/.test(name)) throw new Error(`invalid tool name: ${name}`); // name goes into a shell command below
-  const lookup = spawnSync(process.platform === 'win32' ? 'where' : 'which', [name], { stdio: 'ignore' });
+  const lookup = spawnSync(lookupCmd, [name], { stdio: 'ignore' });
   // The lookup itself failing (no where/which, killed) is not "tool absent": report broken so the check fails closed.
   if (lookup.error || lookup.status === null) return { found: true, ok: false, detail: `lookup failed: ${lookup.error?.code ?? lookup.signal}` };
   if (lookup.status !== 0) return { found: false };
